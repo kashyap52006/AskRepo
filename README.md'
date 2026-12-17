@@ -1,0 +1,45 @@
+# AskRepo
+
+AskRepo is a Retrieval-Augmented Generation (RAG) based
+question-answering assistant for GitHub repositories.
+
+## Objective
+
+Enable users to submit a GitHub repository URL and ask
+natural language questions about its codebase, receiving
+grounded answers with source references.
+
+## Planned Features
+
+- GitHub repository ingestion
+- Code-aware chunking
+- Semantic and keyword-based retrieval
+- Grounded answers with source citations
+- Retrieval and generation evaluation
+- Web interface and production deployment
+
+## Development Setup
+
+Requirements: Python 3.13 and Git.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+```
+
+## Run
+
+```powershell
+python -m askrepo
+```
+
+## Testing
+
+```powershell
+python -m pytest
+```
+
+## Project Status
+
+Under active development.
