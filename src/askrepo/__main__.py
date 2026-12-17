@@ -1,5 +1,5 @@
 def main() -> None:
-    print("Hello!")
+    print("Welcome to AskRepo!")
 
 
 if __name__ == "__main__":
