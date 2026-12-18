@@ -40,11 +40,30 @@ Commit: 49943b5a94413a530761350f04e896f76e8d620e
 
 ## Cross-Repository Benchmark
 
-| Repository | Commit SHA | Documents | Total Time |
-|---|---|---:|---:|
-| pypa/sampleproject | 621e4974ca25ce531773def586ba3ed8e736b3fc | 10 | 1.918s |
-| pallets/flask | 49943b5a94413a530761350f04e896f76e8d620e | 216 | 2.642s |
-| expressjs/express |43fca52d28a422c8be48fd489cbd4f2d6152bab6 | 177 | 2.026s |
+| Repository | Paths | Documents | Clone (s) | Discovery (s) | Extraction (s) | Total (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| pypa/sampleproject | 12 | 10 | 1.750 | 0.086 | 0.079 | 1.918 |
+| pallets/flask (run 1) | 236 | 216 | 2.587 | 0.061 | 0.295 | 2.944 |
+| pallets/flask (run 2) | 236 | 216 | 2.284 | 0.095 | 0.261 | 2.642 |
+| pallets/flask (run 3) | 236 | 216 | 2.115 | 0.033 | 0.121 | 2.273 |
+| expressjs/express | 216 | 177 | 1.899 | 0.036 | 0.090 | 2.026 |
+
+## Repository Snapshots
+
+- sampleproject: 621e4974ca25ce531773def586ba3ed8e736b3fc
+- Flask: 49943b5a94413a530761350f04e896f76e8d620e
+- Express: 43fca52d28a422c8be48fd489cbd4f2d6152bab6
+
+## Findings
+
+- Cloning dominates ingestion latency.
+- All selected candidates were successfully extracted.
+- Flask ingestion results were consistent across repeated runs.
+- Repository caching is a potential future optimization.
+
+## Verification
+
+59 automated tests passed.
 
 ## Limitations
 
