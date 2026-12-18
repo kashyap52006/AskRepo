@@ -97,3 +97,48 @@ def test_filter_tree(
         assert result.files == []
         assert result.skipped == {reason: 1}
         assert result.total_selected_bytes == 0
+
+
+
+def test_discover_files(tmp_path, monkeypatch):
+
+    tree = (
+        make_entry("src/app.py", size=100)
+        + make_entry("README.md", size=50)
+        + make_entry("image.png", size=200)
+        + make_entry(".env", size=20)
+    )
+
+    mock_git = Mock(
+        return_value=subprocess.CompletedProcess(
+            args=[],
+            returncode=0,
+            stdout=tree,
+            stderr="",
+        )
+    )
+
+    monkeypatch.setattr(
+        "askrepo.ingestion.files._run_git",
+        mock_git,
+    )
+
+    result = discover_files(
+        repo_path=tmp_path,
+        commit_sha=FAKE_SHA,
+    )
+
+    assert result.total_paths == 4
+    assert len(result.files) == 2
+    assert result.total_selected_bytes == 150
+
+    assert result.skipped == {
+        "unsupported_type": 1,
+        "sensitive_file": 1,
+    }
+
+    assert result.total_paths == (
+        len(result.files) + sum(result.skipped.values())
+    )
+
+    mock_git.assert_called_once()
