@@ -144,12 +144,10 @@ def split_into_units(
 
 # merge and overlap
 
-def recursive_chunk_document(
-    document: Document,
+def recursive_spans(
+    text: str,
     config: RecursiveChunkConfig,
-) -> list[Chunk]:
-
-    text = document.content
+) -> list[tuple[int, int, int]]:
 
     if not text:
         return []
@@ -161,13 +159,8 @@ def recursive_chunk_document(
         config=config,
     )
 
-    newlines = [
-        i
-        for i, char in enumerate(text)
-        if char == "\n"
-    ]
 
-    chunks = []
+    spans = []
 
     start_index = 0
     first_uncovered = 0
@@ -208,18 +201,8 @@ def recursive_chunk_document(
             config.encoding_name,
         )
 
-        chunks.append(
-            create_chunk(
-                document=document,
-                start_line=bisect_left(newlines, start) + 1,
-                end_line=bisect_left(newlines, end - 1) + 1,
-                content=content,
-                strategy="recursive",
-                start_char=start,
-                end_char=end,
-                token_count=token_count,
-                tokenizer=config.encoding_name,
-            )
+        spans.append(
+            (start, end, token_count)
         )
 
         first_uncovered = end_index
@@ -273,7 +256,39 @@ def recursive_chunk_document(
 
         start_index = next_start
 
-    return chunks
+    return spans
+
+
+def recursive_chunk_document(
+    document: Document,
+    config: RecursiveChunkConfig,
+) -> list[Chunk]:
+
+    text = document.content
+
+    newlines = [
+        i
+        for i, char in enumerate(text)
+        if char == "\n"
+    ]
+
+    return [
+        create_chunk(
+            document=document,
+            start_line=bisect_left(newlines, start) + 1,
+            end_line=bisect_left(newlines, end - 1) + 1,
+            content=text[start:end],
+            strategy="recursive",
+            start_char=start,
+            end_char=end,
+            token_count=token_count,
+            tokenizer=config.encoding_name,
+        )
+
+        for start, end, token_count
+        in recursive_spans(text, config)
+    ]
+
 
 
 # multiple documents

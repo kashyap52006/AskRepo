@@ -1,15 +1,5 @@
 import hashlib
 import json
-
-from dataclasses import dataclass, field
-
-from askrepo.ingestion.documents import Document
-
-# Token based chunking model
-
-import hashlib
-import json
-
 from dataclasses import dataclass, field
 
 from askrepo.ingestion.documents import Document
@@ -36,6 +26,9 @@ class Chunk:
     end_char: int | None = None
     token_count: int | None = None
     tokenizer: str | None = None
+    symbol_name: str | None = None
+    symbol_kind: str | None = None
+    symbol_complete: bool | None = None
 
     @property
     def line_count(self) -> int:
@@ -53,6 +46,9 @@ def create_chunk(
     end_char: int | None = None,
     token_count: int | None = None,
     tokenizer: str | None = None,
+    symbol_name: str | None = None,
+    symbol_kind: str | None = None,
+    symbol_complete: bool | None = None,
 ) -> Chunk:
 
     identity_parts = [
@@ -102,6 +98,9 @@ def create_chunk(
         end_char=end_char,
         token_count=token_count,
         tokenizer=tokenizer,
+        symbol_name=symbol_name,
+        symbol_kind=symbol_kind,
+        symbol_complete=symbol_complete,
     )
 
 
