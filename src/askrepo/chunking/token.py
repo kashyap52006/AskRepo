@@ -46,14 +46,12 @@ def count_tokens(
         encoding.encode_ordinary(text)
     )
 
-# chunker
 
-def token_chunk_document(
-    document: Document,
+# returns start end and token count 
+def token_spans(
+    text: str,
     config: TokenChunkConfig,
-) -> list[Chunk]:
-
-    text = document.content
+) -> list[tuple[int, int, int]]:
 
     if not text:
         return []
@@ -73,24 +71,14 @@ def token_chunk_document(
             "Tokenizer could not preserve the source text."
         )
 
-    # Add the end-of-document character boundary.
     offsets.append(len(text))
 
-    # Character positions of every source newline.
-    newlines = [
-        i
-        for i, char in enumerate(text)
-        if char == "\n"
-    ]
-
-    chunks = []
-
+    spans = []
     start = 0
     covered_until = 0
 
     while start < len(text):
 
-        # Find the token corresponding to the start character.
         start_token = bisect_right(
             offsets, start
         ) - 1
@@ -105,14 +93,10 @@ def token_chunk_document(
             offsets[end_token],
         )
 
-        # Re-tokenize the actual substring.
-        # Its token count may differ from the original window.
         while end > start:
 
-            content = text[start:end]
-
             tokens = encoding.encode_ordinary(
-                content
+                text[start:end]
             )
 
             if len(tokens) <= config.max_tokens:
@@ -126,32 +110,13 @@ def token_chunk_document(
                 "a source character."
             )
 
-        # Avoid producing a chunk that adds no new content.
         if end <= covered_until:
             start = covered_until
             continue
 
-        start_line = (
-            bisect_left(newlines, start) + 1
+        spans.append(
+            (start, end, len(tokens))
         )
-
-        end_line = (
-            bisect_left(newlines, end - 1) + 1
-        )
-
-        chunk = create_chunk(
-            document=document,
-            start_line=start_line,
-            end_line=end_line,
-            content=content,
-            strategy="token",
-            start_char=start,
-            end_char=end,
-            token_count=len(tokens),
-            tokenizer=config.encoding_name,
-        )
-
-        chunks.append(chunk)
 
         covered_until = end
 
@@ -162,9 +127,8 @@ def token_chunk_document(
             start = end
             continue
 
-        # Select the desired overlap from the previous chunk.
-        _, local_offsets = encoding.decode_with_offsets(
-            tokens
+        _, local_offsets = (
+            encoding.decode_with_offsets(tokens)
         )
 
         overlap_index = max(
@@ -177,7 +141,6 @@ def token_chunk_document(
             start + local_offsets[overlap_index],
         )
 
-        # Keep the actual overlap within the token budget.
         while next_start < end:
 
             overlap_text = text[next_start:end]
@@ -192,8 +155,43 @@ def token_chunk_document(
 
         start = next_start
 
-    return chunks
+    return spans
 
+
+def token_chunk_document(
+    document: Document,
+    config: TokenChunkConfig,
+) -> list[Chunk]:
+
+    text = document.content
+
+    newlines = [
+        i
+        for i, char in enumerate(text)
+        if char == "\n"
+    ]
+
+    chunks = []
+
+    for start, end, token_count in token_spans(
+        text, config
+    ):
+
+        chunks.append(
+            create_chunk(
+                document=document,
+                start_line=bisect_left(newlines, start) + 1,
+                end_line=bisect_left(newlines, end - 1) + 1,
+                content=text[start:end],
+                strategy="token",
+                start_char=start,
+                end_char=end,
+                token_count=token_count,
+                tokenizer=config.encoding_name,
+            )
+        )
+
+    return chunks
 
 # chunk multiple documents
 def token_chunk_documents(
