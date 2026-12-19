@@ -18,6 +18,10 @@ from askrepo.chunking.token import (
     token_chunk_documents,
     count_tokens,
 )
+from askrepo.chunking.recursive import (
+    RecursiveChunkConfig,
+    recursive_chunk_documents,
+)
 
 
 def report(
@@ -91,6 +95,45 @@ def verify_content_coverage(
         assert covered_until == len(
             document.content
         )
+
+def whole_line_rate(documents, chunks):
+
+    sources = {
+        doc.relative_path: doc.content
+        for doc in documents
+    }
+
+    aligned = 0
+
+    for chunk in chunks:
+
+        text = sources[chunk.relative_path]
+
+        start = chunk.start_char
+        end = chunk.end_char
+
+        starts_at_line_boundary = (
+            start == 0
+            or text[start - 1] == "\n"
+        )
+
+        ends_at_line_boundary = (
+            end == len(text)
+            or text[end - 1] == "\n"
+        )
+
+        if (
+            starts_at_line_boundary
+            and ends_at_line_boundary
+        ):
+            aligned += 1
+
+    return (
+        aligned / len(chunks) * 100
+        if chunks
+        else 0.0
+    )
+
 
 
 def main():
@@ -200,9 +243,65 @@ def main():
             original_tokens,
             elapsed,
         )
+        print(
+            f"    Whole-line rate: "
+            f"{whole_line_rate(documents, chunks):.2f}%"
+        )
 
     print()
-    print("All token configurations preserved source content.")
+    print("Recursive chunking configurations:")
+    print()
+
+    for max_tokens, overlap in configurations:
+
+        config = RecursiveChunkConfig(
+            max_tokens=max_tokens,
+            overlap_tokens=overlap,
+        )
+
+        start = perf_counter()
+
+        chunks = recursive_chunk_documents(
+            documents,
+            config,
+        )
+
+        elapsed = perf_counter() - start
+
+        verify_content_coverage(
+            documents,
+            chunks,
+        )
+
+        counts = [
+            c.token_count
+            for c in chunks
+        ]
+
+        assert all(
+            n <= max_tokens
+            for n in counts
+        )
+
+        report(
+            f"Rec {max_tokens}/{overlap}",
+            counts,
+            original_tokens,
+            elapsed,
+        )
+
+        print(
+            f"    Whole-line rate: "
+            f"{whole_line_rate(documents, chunks):.2f}%"
+        )
+
+    print()
+    print(
+        "All token and recursive configurations "
+        "preserved source content."
+    )
+
+
 
 
 if __name__ == "__main__":
