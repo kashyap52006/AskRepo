@@ -40,6 +40,11 @@ python -m askrepo
 python -m pytest
 ```
 
+
+```powershell
+python -m askrepo chunk https://github.com/pallets/flask --strategy recursive
+```
 ## Project Status
 
 Under active development.
+
