@@ -24,9 +24,18 @@ class LocalEmbedder:
 
         self.model = model
 
-        self.dimension = int(
-            self.model.get_sentence_embedding_dimension()
+        get_dimension = getattr(
+            self.model,
+            "get_embedding_dimension",
+            None,
         )
+
+        if get_dimension is None:
+            get_dimension = (
+                self.model.get_sentence_embedding_dimension
+            )
+
+        self.dimension = int(get_dimension())
 
         self.max_input_tokens = int(
             self.model.max_seq_length
