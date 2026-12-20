@@ -8,9 +8,13 @@ class LocalEmbedder:
         model_name: str = DEFAULT_MODEL,
         device: str = "cpu",
         model=None,
+        *,
+        revision: str | None = None,
+        local_files_only: bool = True,
     ):
         self.model_name = model_name
         self.device = device
+        self.revision = revision
 
         if model is None:
             from sentence_transformers import SentenceTransformer
@@ -18,6 +22,8 @@ class LocalEmbedder:
             model = SentenceTransformer(
                 model_name,
                 device=device,
+                revision=revision,
+                local_files_only=local_files_only,
                 trust_remote_code=False,
                 model_kwargs={"use_safetensors": True},
             )
