@@ -37,3 +37,18 @@ Record findings after running the experiments.
 - No duplicate-context removal.
 - No relevance threshold.
 - No LLM answer generation.
+
+
+## Persistent index management
+
+- Storage format: Versioned index bundle
+- Index ID generation: SHA-256 content address
+- Schema version: 1
+- Integrity verification: SHA-256 file checksums
+- Duplicate registration: Idempotent
+- Index ID:
+- First registration time:
+- Repeated registration time:
+- Inspection time:
+- Managed index search latency:
+- Embeddings regenerated: 0

@@ -5,6 +5,7 @@ from time import perf_counter
 
 from askrepo.embeddings.local import LocalEmbedder
 from askrepo.retrieval.exact import load_exact_index
+from askrepo.indexing.store import load_managed_index
 
 
 def search_question(
@@ -99,11 +100,13 @@ def main():
     parser.add_argument(
         "chunks",
         type=Path,
+        nargs="?",
     )
 
     parser.add_argument(
         "embeddings",
         type=Path,
+        nargs="?",
     )
 
     parser.add_argument(
@@ -123,6 +126,17 @@ def main():
         type=str,
     )
 
+    parser.add_argument(
+        "--index-id",
+        type=str,
+    )
+
+    parser.add_argument(
+        "--index-root",
+        type=Path,
+        default=Path("data/indexes"),
+    )
+
     args = parser.parse_args()
 
     if args.top_k <= 0:
@@ -136,10 +150,34 @@ def main():
 
     start = perf_counter()
 
-    index = load_exact_index(
-        args.chunks,
-        args.embeddings,
-    )
+    if args.index_id is not None:
+
+        if args.chunks is not None or args.embeddings is not None:
+            parser.error(
+                "Use either an index ID or artifact paths, not both."
+            )
+
+        manifest, index = load_managed_index(
+            args.index_root,
+            args.index_id,
+        )
+
+        print("Index ID:", manifest["index_id"])
+        print("Repository:", manifest["repository"])
+        print("Commit:", manifest["commit_sha"])
+        print("Integrity verification: PASSED")
+
+    else:
+
+        if args.chunks is None or args.embeddings is None:
+            parser.error(
+                "Provide --index-id or both artifact paths."
+            )
+
+        index = load_exact_index(
+            args.chunks,
+            args.embeddings,
+        )
 
     print("Indexed chunks:", index.count)
     print("Dimensions:", index.dimension)
